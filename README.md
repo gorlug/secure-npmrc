@@ -12,6 +12,20 @@ Runs the TypeScript compiler (`tsc`) and builds the project from `src/` into the
 
 Runs `scripts/verify-npmrc.mjs`, an end-to-end verification suite for the `.npmrc` hardening rules.
 
+### `npm run verify:npmrc:<name>`
+
+Runs a single verification from `scripts/verify-npmrc.mjs`.
+
+Available per-check scripts:
+
+- `npm run verify:npmrc:ignore-scripts`
+- `npm run verify:npmrc:allow-git`
+- `npm run verify:npmrc:min-release-age`
+- `npm run verify:npmrc:save-exact`
+- `npm run verify:npmrc:engine-strict`
+- `npm run verify:npmrc:strict-ssl`
+- `npm run verify:npmrc:always-auth`
+
 The verifier creates temporary fixture projects and executes targeted npm commands to prove that each option is enforced:
 
 - `ignore-scripts=true`: confirms lifecycle scripts such as `postinstall` do not run
@@ -35,6 +49,7 @@ The verification script is intentionally self-contained:
 
 ```bash
 npm run verify:npmrc
+npm run verify:npmrc:save-exact
 ```
 
 Use this after changing `.npmrc`, upgrading npm, or adjusting the verification logic.

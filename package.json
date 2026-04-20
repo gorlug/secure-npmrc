@@ -5,7 +5,14 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
-    "verify:npmrc": "node scripts/verify-npmrc.mjs"
+    "verify:npmrc": "node scripts/verify-npmrc.mjs",
+    "verify:npmrc:ignore-scripts": "node scripts/verify-npmrc.mjs ignore-scripts",
+    "verify:npmrc:allow-git": "node scripts/verify-npmrc.mjs allow-git",
+    "verify:npmrc:min-release-age": "node scripts/verify-npmrc.mjs min-release-age",
+    "verify:npmrc:save-exact": "node scripts/verify-npmrc.mjs save-exact",
+    "verify:npmrc:engine-strict": "node scripts/verify-npmrc.mjs engine-strict",
+    "verify:npmrc:strict-ssl": "node scripts/verify-npmrc.mjs strict-ssl",
+    "verify:npmrc:always-auth": "node scripts/verify-npmrc.mjs always-auth"
   },
   "dependencies": {},
   "devDependencies": {

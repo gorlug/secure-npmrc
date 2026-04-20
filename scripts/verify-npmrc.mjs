@@ -14,24 +14,45 @@ const __dirname = path.dirname(__filename)
 const projectRoot = path.resolve(__dirname, '..')
 const sourceNpmrc = path.join(projectRoot, '.npmrc')
 
-async function main() {
-  const verifications = [
-    verifyIgnoreScripts,
-    verifyAllowGit,
-    verifyMinReleaseAge,
-    verifySaveExact,
-    verifyEngineStrict,
-    verifyStrictSsl,
-    verifyAlwaysAuth,
-  ]
+const verifications = [
+  ['ignore-scripts', verifyIgnoreScripts],
+  ['allow-git', verifyAllowGit],
+  ['min-release-age', verifyMinReleaseAge],
+  ['save-exact', verifySaveExact],
+  ['engine-strict', verifyEngineStrict],
+  ['strict-ssl', verifyStrictSsl],
+  ['always-auth', verifyAlwaysAuth],
+]
 
-  for (const verify of verifications) {
+async function main() {
+  const selected = selectVerifications(process.argv.slice(2))
+
+  for (const [, verify] of selected) {
     process.stdout.write(`• ${verify.title}... `)
     await verify()
     process.stdout.write('ok\n')
   }
 
-  process.stdout.write(`Verified ${verifications.length} .npmrc options.\n`)
+  process.stdout.write(`Verified ${selected.length} .npmrc option${selected.length === 1 ? '' : 's'}.\n`)
+}
+
+function selectVerifications(names) {
+  if (names.length === 0) {
+    return verifications
+  }
+
+  const selected = names.map((name) => {
+    const verification = verifications.find(([key]) => key === name)
+
+    if (!verification) {
+      const available = verifications.map(([key]) => key).join(', ')
+      throw new Error(`Unknown verification "${name}". Available verifications: ${available}`)
+    }
+
+    return verification
+  })
+
+  return [...new Map(selected)]
 }
 
 async function withTempDir(callback) {
