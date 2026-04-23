@@ -12,6 +12,10 @@ Runs the TypeScript compiler (`tsc`) and builds the project from `src/` into the
 
 Runs `scripts/verify-npmrc.mjs`, an end-to-end verification suite for the `.npmrc` hardening rules.
 
+### `npm run verify:npmrc:manual`
+
+Generates a set of manual verification fixtures under `tmp/verify-npmrc-manual/`, one directory per verifier, each with a `README.md` explaining how to reproduce the corresponding check by hand.
+
 ### `npm run verify:npmrc:<name>`
 
 Runs a single verification from `scripts/verify-npmrc.mjs`.
@@ -35,6 +39,18 @@ The verifier creates temporary fixture projects and executes targeted npm comman
 - `engine-strict=true`: confirms packages with incompatible engine requirements are rejected
 - `strict-ssl=true`: confirms invalid TLS certificates are refused
 - `always-auth=true`: confirms credentials are sent for metadata requests
+
+The same script can also generate persistent manual fixtures for exploratory testing:
+
+```sh
+npm run verify:npmrc:manual
+```
+
+By default, this writes one directory per verifier into `tmp/verify-npmrc-manual/`. You can override the output location by running:
+
+```sh
+node scripts/verify-npmrc.mjs --manual-fixtures=./some/output/path
+```
 
 ## Verification script details
 

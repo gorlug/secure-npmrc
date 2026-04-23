@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc",
     "verify:npmrc": "node scripts/verify-npmrc.mjs",
+    "verify:npmrc:manual": "node scripts/verify-npmrc.mjs --manual-fixtures",
     "verify:npmrc:ignore-scripts": "node scripts/verify-npmrc.mjs ignore-scripts",
     "verify:npmrc:allow-git": "node scripts/verify-npmrc.mjs allow-git",
     "verify:npmrc:min-release-age": "node scripts/verify-npmrc.mjs min-release-age",
