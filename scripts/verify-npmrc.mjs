@@ -241,7 +241,7 @@ async function createIgnoreScriptsManualFixture({ fixtureDir, outputDir }) {
     goal: 'Confirm that `ignore-scripts=true` prevents lifecycle hooks such as `postinstall` from running.',
     files: ['app/.npmrc', 'app/package.json', 'app/README.md', packagePath],
     steps: [
-      `From \`${toPosixPath(fixtureDir)}\`, run \`npm install ./../shared/scripted-package\` inside the \`app/\` directory.`,
+      `From \`${toPosixPath(fixtureDir)}\`, run \`npm install ./../../shared/scripted-package\` inside the \`app/\` directory.`,
       'After the install completes, check whether `app/postinstall-ran.txt` exists.',
       `If you want extra evidence, inspect \`${packagePath}/postinstall.js\` to see that it would create that marker file when executed.`,
     ],
@@ -323,7 +323,7 @@ async function createEngineStrictManualFixture({ fixtureDir, outputDir }) {
     goal: 'Confirm that `engine-strict=true` rejects packages whose `engines.node` requirement is incompatible with the current runtime.',
     files: ['app/.npmrc', 'app/package.json', 'app/README.md', packagePath],
     steps: [
-      'In `app/`, run `npm install ./../shared/engine-locked`.',
+      'In `app/`, run `npm install ./../../shared/engine-locked`.',
       'Watch stderr for an engine-related failure such as `EBADENGINE`.',
       `Optionally inspect \`${packagePath}/package.json\` to confirm it requires \`node >=999.0.0\`.`,
     ],
