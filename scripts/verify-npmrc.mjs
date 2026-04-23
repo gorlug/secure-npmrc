@@ -190,9 +190,10 @@ async function createManualVerificationFixtures(selected, outputDir) {
   for (const [key, verify] of selected) {
     const fixtureDir = path.join(outputDir, key)
     await mkdir(fixtureDir, { recursive: true })
-    await copyNpmrc(fixtureDir)
 
     const manualFixture = await verify.manualFixture({ fixtureDir, outputDir })
+    const projectDir = manualFixture.projectDir ? path.join(fixtureDir, manualFixture.projectDir) : fixtureDir
+    await mkdir(projectDir, { recursive: true })
     const readmeLines = [
       `# ${key}`,
       '',
@@ -216,9 +217,13 @@ async function createManualVerificationFixtures(selected, outputDir) {
       '',
     ]
 
+    if (!manualFixture.extraFiles['.npmrc'] && !manualFixture.extraFiles['app/.npmrc']) {
+      await copyNpmrc(projectDir)
+    }
+
     await writeFiles(fixtureDir, {
       ...manualFixture.extraFiles,
-      'README.md': readmeLines.join('\n'),
+      [manualFixture.projectDir ? `${manualFixture.projectDir}/README.md` : 'README.md']: readmeLines.join('\n'),
     })
   }
 }
@@ -232,8 +237,9 @@ async function createIgnoreScriptsManualFixture({ fixtureDir, outputDir }) {
   const packagePath = toPosixPath(path.relative(fixtureDir, packageDir))
 
   return {
+    projectDir: 'app',
     goal: 'Confirm that `ignore-scripts=true` prevents lifecycle hooks such as `postinstall` from running.',
-    files: ['.npmrc', 'app/package.json', packagePath],
+    files: ['app/.npmrc', 'app/package.json', 'app/README.md', packagePath],
     steps: [
       `From \`${toPosixPath(fixtureDir)}\`, run \`npm install ./../shared/scripted-package\` inside the \`app/\` directory.`,
       'After the install completes, check whether `app/postinstall-ran.txt` exists.',
@@ -255,8 +261,9 @@ async function createIgnoreScriptsManualFixture({ fixtureDir, outputDir }) {
 
 async function createAllowGitManualFixture({ fixtureDir }) {
   return {
+    projectDir: 'app',
     goal: 'Confirm that `allow-git=none` rejects git-based dependencies.',
-    files: ['.npmrc', 'app/package.json', 'git-package/package.json', 'git-package/index.js'],
+    files: ['app/.npmrc', 'app/package.json', 'app/README.md', 'git-package/package.json', 'git-package/index.js'],
     steps: [
       'In `git-package/`, run `git init`, then configure a throwaway username/email, add the files, and commit them.',
       'In `app/`, run `npm install git+file://$(cd ../git-package && pwd)`.',
@@ -272,15 +279,18 @@ async function createAllowGitManualFixture({ fixtureDir }) {
 }
 
 async function createMinReleaseAgeManualFixture({ fixtureDir }) {
+  const candidate = await findRecentRegistryPackage()
+
   return {
+    projectDir: 'app',
     goal: 'Confirm that `min-release-age=3` blocks newly published versions while allowing older ones.',
-    files: ['.npmrc', 'app/package.json'],
+    files: ['app/.npmrc', 'app/package.json', 'app/README.md'],
     steps: [
-      'Use `npm view <package> time --json` for a popular package such as `vite`, `eslint`, or `typescript` to find one version newer than 3 days and one older than 3 days.',
-      'In `app/`, run `npm install <package>@<recent-version> --package-lock-only` and confirm that npm rejects it.',
-      'Then run `npm install <package>@<safe-version> --package-lock-only` and inspect `app/package.json` to confirm the safe version was written.',
+      `This fixture already selected \`${candidate.name}\` with recent version \`${candidate.recentVersion}\` and safe version \`${candidate.safeVersion}\`.`,
+      `In \`app/\`, run \`npm install ${candidate.name}@${candidate.recentVersion} --package-lock-only\` and confirm that npm rejects it.`,
+      `Then run \`npm install ${candidate.name}@${candidate.safeVersion} --package-lock-only\` and inspect \`app/package.json\` to confirm the safe version was written.`,
     ],
-    expected: 'The recent version is blocked, while the older version is accepted and saved as the dependency value.',
+    expected: `The recent version is blocked, while the older version is accepted and saved as \`${candidate.safeVersion}\` for \`${candidate.name}\`.`,
     extraFiles: {
       'app/package.json': JSON.stringify({ name: 'min-release-age-app', version: '1.0.0', private: true }, null, 2) + '\n',
     },
@@ -289,16 +299,17 @@ async function createMinReleaseAgeManualFixture({ fixtureDir }) {
 
 async function createSaveExactManualFixture() {
   return {
+    projectDir: 'app',
     goal: 'Confirm that `save-exact=true` stores exact dependency versions instead of version ranges.',
-    files: ['.npmrc', 'package.json'],
+    files: ['app/.npmrc', 'app/package.json', 'app/README.md'],
     steps: [
-      'Run `npm install is-number@7.0.0 --package-lock-only` in this directory.',
-      'Open `package.json` after the command completes.',
+      'In `app/`, run `npm install is-number@7.0.0 --package-lock-only`.',
+      'Open `app/package.json` after the command completes.',
       'Verify that the dependency value is exactly `7.0.0`, not a range such as `^7.0.0`.',
     ],
-    expected: '`package.json` contains `"is-number": "7.0.0"`.',
+    expected: '`app/package.json` contains `"is-number": "7.0.0"`.',
     extraFiles: {
-      'package.json': JSON.stringify({ name: 'save-exact-app', version: '1.0.0', private: true }, null, 2) + '\n',
+      'app/package.json': JSON.stringify({ name: 'save-exact-app', version: '1.0.0', private: true }, null, 2) + '\n',
     },
   }
 }
@@ -308,8 +319,9 @@ async function createEngineStrictManualFixture({ fixtureDir, outputDir }) {
   const packagePath = toPosixPath(path.relative(fixtureDir, packageDir))
 
   return {
+    projectDir: 'app',
     goal: 'Confirm that `engine-strict=true` rejects packages whose `engines.node` requirement is incompatible with the current runtime.',
-    files: ['.npmrc', 'app/package.json', packagePath],
+    files: ['app/.npmrc', 'app/package.json', 'app/README.md', packagePath],
     steps: [
       'In `app/`, run `npm install ./../shared/engine-locked`.',
       'Watch stderr for an engine-related failure such as `EBADENGINE`.',
@@ -326,16 +338,17 @@ async function createEngineStrictManualFixture({ fixtureDir, outputDir }) {
 
 async function createStrictSslManualFixture() {
   return {
+    projectDir: 'app',
     goal: 'Confirm that `strict-ssl=true` rejects registries with invalid TLS certificates.',
-    files: ['.npmrc', 'package.json'],
+    files: ['app/.npmrc', 'app/package.json', 'app/README.md'],
     steps: [
-      'Run `npm view anything version --registry https://self-signed.badssl.com/ --fetch-retries=0` in this directory.',
+      'In `app/`, run `npm view anything version --registry https://self-signed.badssl.com/ --fetch-retries=0`.',
       'Capture the error output from npm.',
       'Confirm that the failure mentions SSL, a certificate error, or a self-signed certificate.',
     ],
     expected: 'The request fails immediately because npm refuses the invalid TLS certificate.',
     extraFiles: {
-      'package.json': JSON.stringify({ name: 'strict-ssl-app', version: '1.0.0', private: true }, null, 2) + '\n',
+      'app/package.json': JSON.stringify({ name: 'strict-ssl-app', version: '1.0.0', private: true }, null, 2) + '\n',
     },
   }
 }
@@ -344,18 +357,19 @@ async function createAlwaysAuthManualFixture() {
   const probeScript = `import http from 'node:http'\n\nconst server = http.createServer((request, response) => {\n  console.log('authorization:', request.headers.authorization ?? '<missing>')\n  response.writeHead(200, { 'content-type': 'application/json' })\n  response.end(JSON.stringify({\n    name: 'auth-probe',\n    'dist-tags': { latest: '1.0.0' },\n    versions: { '1.0.0': { name: 'auth-probe', version: '1.0.0' } },\n  }))\n})\n\nserver.listen(4873, '127.0.0.1', () => {\n  console.log('registry listening on http://127.0.0.1:4873/')\n})\n`
 
   return {
+    projectDir: 'app',
     goal: 'Confirm that `always-auth=true` sends credentials on metadata requests.',
-    files: ['.npmrc', 'package.json', 'probe-registry.mjs'],
+    files: ['app/.npmrc', 'app/package.json', 'app/README.md', 'app/probe-registry.mjs'],
     steps: [
-      'In one terminal, run `node probe-registry.mjs` from this directory.',
-      'In another terminal, run `npm view auth-probe version --fetch-retries=0` from the same directory.',
+      'In one terminal, run `node probe-registry.mjs` from `app/`.',
+      'In another terminal, run `npm view auth-probe version --fetch-retries=0` from the same `app/` directory.',
       'Watch the first terminal and confirm that it logs `authorization: Bearer very-secret-token`.',
     ],
     expected: 'The probe registry receives the request with the bearer token attached to the metadata lookup.',
     extraFiles: {
-      'package.json': JSON.stringify({ name: 'always-auth-app', version: '1.0.0', private: true }, null, 2) + '\n',
-      '.npmrc': `registry=http://127.0.0.1:4873/\n//127.0.0.1:4873/:_authToken=very-secret-token\nalways-auth=true\n`,
-      'probe-registry.mjs': probeScript,
+      'app/package.json': JSON.stringify({ name: 'always-auth-app', version: '1.0.0', private: true }, null, 2) + '\n',
+      'app/.npmrc': `registry=http://127.0.0.1:4873/\n//127.0.0.1:4873/:_authToken=very-secret-token\nalways-auth=true\n`,
+      'app/probe-registry.mjs': probeScript,
     },
   }
 }

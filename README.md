@@ -14,7 +14,7 @@ Runs `scripts/verify-npmrc.mjs`, an end-to-end verification suite for the `.npmr
 
 ### `npm run verify:npmrc:manual`
 
-Generates a set of manual verification fixtures under `tmp/verify-npmrc-manual/`, one directory per verifier, each with a `README.md` explaining how to reproduce the corresponding check by hand.
+Generates a set of manual verification fixtures under `tmp/verify-npmrc-manual/`, one directory per verifier. Each fixture contains an `app/` project with the `package.json`, matching `.npmrc`, and `README.md` needed to reproduce the corresponding check by hand.
 
 ### `npm run verify:npmrc:<name>`
 
@@ -46,7 +46,7 @@ The same script can also generate persistent manual fixtures for exploratory tes
 npm run verify:npmrc:manual
 ```
 
-By default, this writes one directory per verifier into `tmp/verify-npmrc-manual/`. You can override the output location by running:
+By default, this writes one directory per verifier into `tmp/verify-npmrc-manual/`, with the runnable npm project living in each fixture's `app/` directory. You can override the output location by running:
 
 ```sh
 node scripts/verify-npmrc.mjs --manual-fixtures=./some/output/path
