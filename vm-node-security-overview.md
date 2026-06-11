@@ -336,6 +336,30 @@ If the VM is compromised, only the VM’s limited secrets are exposed.
 
 ---
 
+## SSH Agent coming from Host
+
+### Example macOS to Linux
+
+Use socat to forward the SSH agent socket from the host to the VM.
+
+On Mac:
+
+```bash
+ssh-add --apple-use-keychain ~/.ssh/2022-12-08
+ssh-add -S /usr/lib/ssh-keychain.dylib ~/.ssh/id_ecdsa_sk_rk # this uses to mac enclave with fingerprint unlock
+socat TCP-LISTEN:12346,bind=10.211.55.2,range=10.211.55.7/32,reuseaddr,fork UNIX-CONNECT:$SSH_AUTH_SOCK
+```
+
+On Linux:
+
+```bash
+#!/bin/bash
+killall socat
+rm ~/.ssh/agent.sock
+socat UNIX-LISTEN:$SSH_AUTH_SOCK,fork TCP:10.211.55.2:12346 &
+ssh-add -l
+```
+
 ## 13. Disposable Environments
 
 VMs make risky development environments easier to reset.
