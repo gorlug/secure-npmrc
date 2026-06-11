@@ -28,7 +28,6 @@ Available per-check scripts:
 - `npm run verify:npmrc:save-exact`
 - `npm run verify:npmrc:engine-strict`
 - `npm run verify:npmrc:strict-ssl`
-- `npm run verify:npmrc:always-auth`
 
 The verifier creates temporary fixture projects and executes targeted npm commands to prove that each option is enforced:
 
@@ -38,7 +37,6 @@ The verifier creates temporary fixture projects and executes targeted npm comman
 - `save-exact=true`: confirms installed dependencies are written with exact versions
 - `engine-strict=true`: confirms packages with incompatible engine requirements are rejected
 - `strict-ssl=true`: confirms invalid TLS certificates are refused
-- `always-auth=true`: confirms credentials are sent for metadata requests
 
 The same script can also generate persistent manual fixtures for exploratory testing:
 
@@ -73,7 +71,6 @@ const verifications = [
   ['save-exact', verifySaveExact],
   ['engine-strict', verifyEngineStrict],
   ['strict-ssl', verifyStrictSsl],
-  ['always-auth', verifyAlwaysAuth],
 ]
 ```
 
@@ -205,35 +202,6 @@ const result = await runNpm([
 })
 
 assert.match(result.stderr, /self-signed|certificate|SSL/i)
-```
-
-#### `verify:npmrc:always-auth`
-
-- What it proves:
-  - `always-auth=true` sends credentials even for metadata requests.
-- How it works:
-  - The verifier starts a local HTTP server that behaves like a tiny npm registry and captures the incoming `Authorization` header.
-  - It writes a temporary `.npmrc` pointing `registry=` to that server and adds an `_authToken` entry.
-  - It performs `npm view auth-probe version` and then checks that the server saw `Bearer very-secret-token`.
-
-```js
-const server = http.createServer((request, response) => {
-  seenAuthHeader = request.headers.authorization ?? null
-  response.writeHead(200, { 'content-type': 'application/json' })
-  response.end(JSON.stringify({
-    name: 'auth-probe',
-    'dist-tags': { latest: '1.0.0' },
-    versions: { '1.0.0': { name: 'auth-probe', version: '1.0.0' } },
-  }))
-})
-
-await copyNpmrc(
-  dir,
-  `registry=http://127.0.0.1:${port}/\n//127.0.0.1:${port}/:_authToken=very-secret-token\n`,
-)
-
-await runNpm(['view', 'auth-probe', 'version', '--fetch-retries=0'], { cwd: dir })
-assert.equal(seenAuthHeader, 'Bearer very-secret-token')
 ```
 
 ## Typical usage

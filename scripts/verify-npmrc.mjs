@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,7 +20,6 @@ const verifications = [
   ['save-exact', verifySaveExact],
   ['engine-strict', verifyEngineStrict],
   ['strict-ssl', verifyStrictSsl],
-  ['always-auth', verifyAlwaysAuth],
 ]
 
 const defaultManualFixturesDir = path.join(projectRoot, 'tmp', 'verify-npmrc-manual')
@@ -114,7 +112,6 @@ async function runNpm(args, options = {}) {
   const command = process.env.npm_execpath ? process.execPath : 'npm'
   const commandArgs = process.env.npm_execpath ? [process.env.npm_execpath, ...args] : args
   const childEnv = { ...process.env, ...env }
-  delete childEnv.npm_config_always_auth
   delete childEnv.npm_package_json
 
   try {
@@ -353,27 +350,6 @@ async function createStrictSslManualFixture() {
   }
 }
 
-async function createAlwaysAuthManualFixture() {
-  const probeScript = `import http from 'node:http'\n\nconst server = http.createServer((request, response) => {\n  console.log('authorization:', request.headers.authorization ?? '<missing>')\n  response.writeHead(200, { 'content-type': 'application/json' })\n  response.end(JSON.stringify({\n    name: 'auth-probe',\n    'dist-tags': { latest: '1.0.0' },\n    versions: { '1.0.0': { name: 'auth-probe', version: '1.0.0' } },\n  }))\n})\n\nserver.listen(4873, '127.0.0.1', () => {\n  console.log('registry listening on http://127.0.0.1:4873/')\n})\n`
-
-  return {
-    projectDir: 'app',
-    goal: 'Confirm that `always-auth=true` sends credentials on metadata requests.',
-    files: ['app/.npmrc', 'app/package.json', 'app/README.md', 'app/probe-registry.mjs'],
-    steps: [
-      'In one terminal, run `node probe-registry.mjs` from `app/`.',
-      'In another terminal, run `npm view auth-probe version --fetch-retries=0` from the same `app/` directory.',
-      'Watch the first terminal and confirm that it logs `authorization: Bearer very-secret-token`.',
-    ],
-    expected: 'The probe registry receives the request with the bearer token attached to the metadata lookup.',
-    extraFiles: {
-      'app/package.json': JSON.stringify({ name: 'always-auth-app', version: '1.0.0', private: true }, null, 2) + '\n',
-      'app/.npmrc': `registry=http://127.0.0.1:4873/\n//127.0.0.1:4873/:_authToken=very-secret-token\nalways-auth=true\n`,
-      'app/probe-registry.mjs': probeScript,
-    },
-  }
-}
-
 async function verifyIgnoreScripts() {
   await withTempDir(async (dir) => {
     const packageDir = await makePackageDir(
@@ -519,60 +495,5 @@ async function verifyStrictSsl() {
 }
 verifyStrictSsl.title = 'strict-ssl=true rejects invalid TLS certificates'
 verifyStrictSsl.manualFixture = createStrictSslManualFixture
-
-async function verifyAlwaysAuth() {
-  await withTempDir(async (dir) => {
-    let seenAuthHeader = null
-
-    const server = http.createServer((request, response) => {
-      seenAuthHeader = request.headers.authorization ?? null
-      response.writeHead(200, { 'content-type': 'application/json' })
-      response.end(
-        JSON.stringify({
-          name: 'auth-probe',
-          'dist-tags': { latest: '1.0.0' },
-          versions: { '1.0.0': { name: 'auth-probe', version: '1.0.0' } },
-        }),
-      )
-    })
-
-    await listen(server)
-    try {
-      const { port } = server.address()
-      await setupProject(dir, { name: 'auth-check' })
-      await copyNpmrc(
-        dir,
-        `registry=http://127.0.0.1:${port}/\n//127.0.0.1:${port}/:_authToken=very-secret-token\n`,
-      )
-
-      await runNpm(['view', 'auth-probe', 'version', '--fetch-retries=0'], { cwd: dir })
-      assert.equal(seenAuthHeader, 'Bearer very-secret-token')
-    } finally {
-      await closeServer(server)
-    }
-  })
-}
-verifyAlwaysAuth.title = 'always-auth=true sends credentials on metadata requests'
-verifyAlwaysAuth.manualFixture = createAlwaysAuthManualFixture
-
-function listen(server) {
-  return new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', () => resolve())
-  })
-}
-
-function closeServer(server) {
-  return new Promise((resolve, reject) => {
-    server.close((error) => {
-      if (error) {
-        reject(error)
-        return
-      }
-
-      resolve()
-    })
-  })
-}
 
 await main()

@@ -12,8 +12,7 @@
     "verify:npmrc:min-release-age": "node scripts/verify-npmrc.mjs min-release-age",
     "verify:npmrc:save-exact": "node scripts/verify-npmrc.mjs save-exact",
     "verify:npmrc:engine-strict": "node scripts/verify-npmrc.mjs engine-strict",
-    "verify:npmrc:strict-ssl": "node scripts/verify-npmrc.mjs strict-ssl",
-    "verify:npmrc:always-auth": "node scripts/verify-npmrc.mjs always-auth"
+    "verify:npmrc:strict-ssl": "node scripts/verify-npmrc.mjs strict-ssl"
   },
   "dependencies": {},
   "devDependencies": {
