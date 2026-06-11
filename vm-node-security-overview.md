@@ -54,12 +54,6 @@ Security goal:
 ignore-scripts=true
 ```
 
-Run the automated verification example:
-
-```sh
-npm run verify:npmrc:ignore-scripts
-```
-
 Run it manually inside `tmp/`:
 
 ```sh
@@ -87,12 +81,6 @@ Upcoming change with npm v12: https://github.blog/changelog/2026-06-09-upcoming-
 
 ```ini
 allow-git=none
-```
-
-Run the automated verification example:
-
-```sh
-npm run verify:npmrc:allow-git
 ```
 
 Run it manually inside `tmp/`:
@@ -129,12 +117,6 @@ Dependency sources should be predictable and reviewable.
 min-release-age=3
 ```
 
-Run the automated verification example:
-
-```sh
-npm run verify:npmrc:min-release-age
-```
-
 Run it manually inside `tmp/`:
 
 ```sh
@@ -162,12 +144,6 @@ A short waiting period can block many fast-moving package compromise campaigns.
 
 ```ini
 save-exact=true
-```
-
-Run the automated verification example:
-
-```sh
-npm run verify:npmrc:save-exact
 ```
 
 Run it manually inside `tmp/`:
@@ -200,12 +176,6 @@ Predictable inputs are easier to audit and safer to reproduce.
 engine-strict=true
 ```
 
-Run the automated verification example:
-
-```sh
-npm run verify:npmrc:engine-strict
-```
-
 Run it manually inside `tmp/`:
 
 ```sh
@@ -230,12 +200,6 @@ This pairs well with pinned Node.js and npm versions.
 
 ```ini
 strict-ssl=true
-```
-
-Run the automated verification example:
-
-```sh
-npm run verify:npmrc:strict-ssl
 ```
 
 Run it manually inside `tmp/`:
